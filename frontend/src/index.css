@@ -1,0 +1,41 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  color: #252a31;
+  background: #f5f6f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --brand: #c65b35;
+  --brand-dark: #a94727;
+  --brand-soft: #fff0e9;
+  --ink: #252a31;
+  --muted: #77808b;
+  --line: #e7e9ed;
+  --surface: #ffffff;
+  --surface-soft: #f8f9fb;
+  --success: #21865a;
+  --danger: #c34444;
+  --radius: 14px;
+  --shadow-card: 0 5px 20px rgb(27 35 45 / 4%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { min-width: 320px; background: #f5f6f8; }
+body { min-width: 320px; min-height: 100vh; font-family: 'DM Sans','Segoe UI',sans-serif; background: #f5f6f8; color: var(--ink); }
+button, input, select, textarea { font: inherit; }
+button { transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgb(198 91 53 / 22%); outline-offset: 2px; }
+::selection { background: #f4c9b8; color: #542719; }
+
+.login-container { min-height: 100vh; display:flex; justify-content:center; align-items:center; padding:24px; background: radial-gradient(circle at 15% 15%, #fff0e8 0, transparent 32%), #f5f6f8; }
+.login-form { width:100%; max-width:420px; display:flex; flex-direction:column; gap:15px; padding:38px; background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 18px 55px rgb(30 38 48 / 9%); }
+.login-form h1 { text-align:center; margin-bottom:4px; font:800 27px 'Manrope',sans-serif; letter-spacing:-.7px; }
+.login-form > p { text-align:center; color:var(--muted); margin-bottom:12px; line-height:1.5; }
+.login-form label { font-size:13px; font-weight:700; color:#424a54; }
+.login-form input { width:100%; padding:13px 14px; border:1px solid #dfe2e7; border-radius:10px; outline:none; background:#fbfcfd; }
+.login-form input:focus { border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgb(198 91 53 / 10%); }
+.login-form button { padding:13px 16px; border:0; border-radius:10px; background:var(--brand); color:#fff; font-weight:700; cursor:pointer; box-shadow:0 5px 12px rgb(198 91 53 / 18%); }
+.login-form button:hover:not(:disabled) { background:var(--brand-dark); transform:translateY(-1px); }
+.login-form button:disabled { opacity:.55; cursor:not-allowed; }
+.login-error { color:var(--danger); font-size:13px; }

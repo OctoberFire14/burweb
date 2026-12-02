@@ -1,0 +1,25 @@
+
+# Dependencias y compilaciones
+node_modules/
+dist/
+target/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Archivos temporales
+*.log
+logs/
+tmp/
+temp/
+
+# Editores
+.idea/
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
