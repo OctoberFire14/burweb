@@ -1,8 +1,9 @@
+
 {
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://burweb-backend.onrender.com"
+      "source": "/api/:path*",
+      "destination": "https://burweb-backend.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",

@@ -1,3 +1,4 @@
+
 package com.hamburgueseria.backend.config;
 
 import java.util.List;
@@ -36,6 +37,8 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                 // Autenticación
                 .requestMatchers("/api/auth/login").permitAll()
                 .requestMatchers("/api/auth/me", "/api/auth/logout")
@@ -55,15 +58,15 @@ public class SecurityConfig {
                     "/api/ingredientes/**"
                 ).hasRole("ADMIN")
 
-                // Registrar pedidos: solamente administrador
+                // Registrar pedidos
                 .requestMatchers(HttpMethod.POST, "/api/pedidos/**")
                     .hasRole("ADMIN")
 
-                // Consultar pedidos: administrador y cocinero
+                // Consultar pedidos
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/**")
                     .hasAnyRole("ADMIN", "COCINERO")
 
-                // Actualizar pedidos: administrador y cocinero
+                // Actualizar pedidos
                 .requestMatchers(
                     HttpMethod.PUT, "/api/pedidos/**"
                 ).hasAnyRole("ADMIN", "COCINERO")
@@ -72,20 +75,18 @@ public class SecurityConfig {
                     HttpMethod.PATCH, "/api/pedidos/**"
                 ).hasAnyRole("ADMIN", "COCINERO")
 
-                .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado")
-                    .hasAnyRole("ADMIN", "COCINERO")
-
-                // Eliminar pedidos: solamente administrador
+                // Eliminar pedidos
                 .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**")
                     .hasRole("ADMIN")
 
+                // Notificaciones
                 .requestMatchers("/api/notificaciones/**")
                     .hasAnyRole("ADMIN", "COCINERO")
 
+                // Estadísticas
                 .requestMatchers("/api/estadisticas/**")
                     .hasRole("ADMIN")
 
-                // Cualquier otra ruta requiere autenticación
                 .anyRequest().authenticated()
             );
 
@@ -97,16 +98,26 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
-        );
+        String frontendUrl = System.getenv("FRONTEND_URL");
+
+        if (frontendUrl == null || frontendUrl.isBlank()) {
+            configuration.setAllowedOrigins(
+                List.of("http://localhost:5173")
+            );
+        } else {
+            configuration.setAllowedOrigins(
+                List.of(
+                    "http://localhost:5173",
+                    frontendUrl
+                )
+            );
+        }
 
         configuration.setAllowedMethods(
             List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
         );
 
         configuration.setAllowedHeaders(List.of("*"));
-
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
