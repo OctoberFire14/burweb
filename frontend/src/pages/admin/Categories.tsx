@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Plus,
@@ -24,7 +23,6 @@ import ingredientService, {
 } from '../../services/ingredientService';
 
 import categoriaOpcionService, {
-  type CategoriaOpcion,
   type CategoriaOpcionRequest,
   type TipoOpcionCategoria,
 } from '../../services/categoriaOpcionService';
@@ -46,12 +44,16 @@ function mensajeError(error: unknown): string {
     const response = (
       error as {
         response?: {
-          data?: { message?: string };
+          data?: { message?: string; mensaje?: string };
         };
       }
     ).response;
 
-    return response?.data?.message || 'Ocurrió un error en la operación.';
+    return (
+      response?.data?.mensaje ||
+      response?.data?.message ||
+      'Ocurrió un error en la operación.'
+    );
   }
 
   return 'No fue posible conectar con el servidor.';
@@ -80,14 +82,12 @@ export default function Categories() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
-  // Estado para configurar ingredientes por categoría.
+  // Configuración de ingredientes por categoría.
   const [modalOpcionesAbierto, setModalOpcionesAbierto] = useState(false);
   const [categoriaOpciones, setCategoriaOpciones] =
     useState<Categoria | null>(null);
 
   const [ingredientes, setIngredientes] = useState<Ingrediente[]>([]);
-  const [opcionesOriginales, setOpcionesOriginales] =
-    useState<CategoriaOpcion[]>([]);
 
   const [configuracion, setConfiguracion] =
     useState<Record<number, TipoOpcionCategoria | ''>>({});
@@ -129,7 +129,7 @@ export default function Categories() {
     });
   }, [categorias, busqueda, filtro]);
 
-  const activas = categorias.filter((c) => c.activa).length;
+  const activas = categorias.filter((categoria) => categoria.activa).length;
   const inactivas = categorias.length - activas;
 
   const abrirRegistro = () => {
@@ -187,13 +187,12 @@ export default function Categories() {
 
         setCategorias((actuales) =>
           actuales.map((categoria) =>
-            categoria.id === actualizada.id
-              ? actualizada
-              : categoria,
+            categoria.id === actualizada.id ? actualizada : categoria,
           ),
         );
       } else {
         const nueva = await categoryService.crear(datos);
+
         setCategorias((actuales) => [nueva, ...actuales]);
       }
 
@@ -260,7 +259,6 @@ export default function Categories() {
     setErrorOpciones('');
     setBusquedaIngrediente('');
     setConfiguracion({});
-    setOpcionesOriginales([]);
 
     try {
       const [todosIngredientes, opcionesGuardadas] = await Promise.all([
@@ -269,12 +267,19 @@ export default function Categories() {
       ]);
 
       setIngredientes(todosIngredientes);
-      setOpcionesOriginales(opcionesGuardadas);
+
+      const ingredientesActivos = new Set(
+        todosIngredientes
+          .filter((ingrediente) => ingrediente.activo)
+          .map((ingrediente) => ingrediente.id),
+      );
 
       const mapa: Record<number, TipoOpcionCategoria | ''> = {};
 
       opcionesGuardadas.forEach((opcion) => {
-        mapa[opcion.ingredienteId] = opcion.tipoOpcion;
+        if (ingredientesActivos.has(opcion.ingredienteId)) {
+          mapa[opcion.ingredienteId] = opcion.tipoOpcion;
+        }
       });
 
       setConfiguracion(mapa);
@@ -291,8 +296,8 @@ export default function Categories() {
     setModalOpcionesAbierto(false);
     setCategoriaOpciones(null);
     setConfiguracion({});
-    setOpcionesOriginales([]);
     setErrorOpciones('');
+    setBusquedaIngrediente('');
   };
 
   const cambiarTipoOpcion = (
@@ -310,10 +315,20 @@ export default function Categories() {
 
     setErrorOpciones('');
 
+    // Solo se envían ingredientes activos.
+    const ingredientesActivos = new Set(
+      ingredientes
+        .filter((ingrediente) => ingrediente.activo)
+        .map((ingrediente) => ingrediente.id),
+    );
+
     const opciones: CategoriaOpcionRequest[] = Object.entries(
       configuracion,
     )
-      .filter(([, tipo]) => tipo !== '')
+      .filter(
+        ([ingredienteId, tipo]) =>
+          tipo !== '' && ingredientesActivos.has(Number(ingredienteId)),
+      )
       .map(([ingredienteId, tipo]) => ({
         ingredienteId: Number(ingredienteId),
         tipoOpcion: tipo as TipoOpcionCategoria,
@@ -322,8 +337,8 @@ export default function Categories() {
     // Validación preventiva para evitar enviar extras sin precio.
     const extrasSinPrecio = ingredientes.filter(
       (ingrediente) =>
-        configuracion[ingrediente.id] === 'EXTRA' &&
         ingrediente.activo &&
+        configuracion[ingrediente.id] === 'EXTRA' &&
         (ingrediente.precioExtra === null ||
           ingrediente.precioExtra === undefined),
     );
@@ -331,9 +346,10 @@ export default function Categories() {
     if (extrasSinPrecio.length > 0) {
       setErrorOpciones(
         `Configura un precio EXTRA para: ${extrasSinPrecio
-          .map((i) => i.nombre)
+          .map((ingrediente) => ingrediente.nombre)
           .join(', ')}.`,
       );
+
       return;
     }
 
@@ -344,8 +360,6 @@ export default function Categories() {
         categoriaOpciones.id,
         opciones,
       );
-
-      setOpcionesOriginales(respuesta);
 
       const nuevaConfiguracion: Record<
         number,
@@ -358,8 +372,17 @@ export default function Categories() {
 
       setConfiguracion(nuevaConfiguracion);
 
-      window.alert('Las opciones de la categoría se guardaron correctamente.');
-      cerrarConfiguracionOpciones();
+      // Cerramos directamente después de confirmar el guardado.
+      // No usamos cerrarConfiguracionOpciones porque guardando sigue activo.
+      setModalOpcionesAbierto(false);
+      setCategoriaOpciones(null);
+      setConfiguracion({});
+      setErrorOpciones('');
+      setBusquedaIngrediente('');
+
+      window.alert(
+        'Las opciones de la categoría se guardaron correctamente.',
+      );
     } catch (err) {
       setErrorOpciones(mensajeError(err));
     } finally {
@@ -468,7 +491,9 @@ export default function Categories() {
           <div className="category-empty">
             <Tags size={36} />
             <strong>No se encontraron categorías</strong>
-            <span>Prueba cambiando los filtros o registra una nueva.</span>
+            <span>
+              Prueba cambiando los filtros o registra una nueva.
+            </span>
           </div>
         ) : (
           <div className="categories-table-container">
@@ -624,9 +649,7 @@ export default function Categories() {
                 Categoría activa
               </label>
 
-              {error && (
-                <div className="category-error">{error}</div>
-              )}
+              {error && <div className="category-error">{error}</div>}
 
               <footer className="category-modal-actions">
                 <button
@@ -664,7 +687,9 @@ export default function Categories() {
                 <span className="category-options-eyebrow">
                   CONFIGURACIÓN DE PRODUCTOS
                 </span>
+
                 <h2>Ingredientes de {categoriaOpciones?.nombre}</h2>
+
                 <p>
                   Define qué ingredientes pueden ofrecerse en esta categoría.
                 </p>
@@ -699,7 +724,9 @@ export default function Categories() {
                   <div>
                     <Leaf size={19} />
                     <span>
-                      <strong>{ingredientes.filter((i) => i.activo).length}</strong>
+                      <strong>
+                        {ingredientes.filter((i) => i.activo).length}
+                      </strong>
                       ingredientes activos
                     </span>
                   </div>
@@ -716,6 +743,7 @@ export default function Categories() {
                 <div className="category-options-toolbar">
                   <div className="category-search">
                     <Search size={18} />
+
                     <input
                       type="text"
                       placeholder="Buscar ingrediente..."

@@ -1,4 +1,3 @@
-
 import api from './api';
 
 export type TipoOpcionCategoria = 'AGREGAR' | 'EXTRA';
@@ -22,6 +21,7 @@ const categoriaOpcionService = {
     const response = await api.get<CategoriaOpcion[]>(
       `/categorias/${categoriaId}/opciones`,
     );
+
     return response.data;
   },
 
@@ -33,6 +33,7 @@ const categoriaOpcionService = {
       `/categorias/${categoriaId}/opciones`,
       { opciones },
     );
+
     return response.data;
   },
 };

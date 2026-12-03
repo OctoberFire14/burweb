@@ -115,7 +115,7 @@ export default function NuevoPedido() {
         terminoCoccion: '',
         indicaciones: '',
         ingredientesReceta: receta.ingredientes ?? [],
-        opcionesCategoria: configuracion.opciones ?? [],
+        opcionesCategoria: configuracion,
         modificaciones: [],
       };
 
