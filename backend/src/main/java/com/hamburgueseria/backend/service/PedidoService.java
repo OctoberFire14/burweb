@@ -33,7 +33,7 @@ public class PedidoService {
     private final HistorialEstadoRepository historialEstadoRepository;
     private final UsuarioRepository usuarioRepository;
     private final NotificacionRepository notificacionRepository;
-    private final ProductoOpcionRepository productoOpcionRepository;
+    private final CategoriaOpcionRepository categoriaOpcionRepository;
 
     // =========================================================
     // REGISTRAR PEDIDO
@@ -127,7 +127,7 @@ public class PedidoService {
 
         List<ModificacionDetalle> modificaciones = new ArrayList<>();
 
-        Set<String> modificacionesRegistradas = new HashSet<>();
+        Set<Long> ingredientesRegistrados = new HashSet<>();
 
         if (detalleRequest.modificaciones() != null) {
 
@@ -136,16 +136,10 @@ public class PedidoService {
 
                 Long ingredienteId = modificacionRequest.ingredienteId();
 
-                TipoModificacion tipo = modificacionRequest.tipoModificacion();
-                if (tipo == null) {
+                if (!ingredientesRegistrados.add(ingredienteId)) {
                     throw new IllegalArgumentException(
-                        "Debes especificar el tipo de modificación"
-                    );
-                }
-                String claveModificacion = ingredienteId + ":" + tipo;
-                if (!modificacionesRegistradas.add(claveModificacion)) {
-                    throw new IllegalArgumentException(
-                        "No puedes registrar dos veces la misma modificación del ingrediente"
+                        "No puedes registrar dos veces el mismo "
+                            + "ingrediente en un producto"
                     );
                 }
 
@@ -160,6 +154,15 @@ public class PedidoService {
                     throw new IllegalArgumentException(
                         "El ingrediente " + ingrediente.getNombre()
                             + " no está activo"
+                    );
+                }
+
+                TipoModificacion tipo =
+                    modificacionRequest.tipoModificacion();
+
+                if (tipo == null) {
+                    throw new IllegalArgumentException(
+                        "Debes especificar el tipo de modificación"
                     );
                 }
 
@@ -242,33 +245,51 @@ public class PedidoService {
             return;
         }
 
-        // AGREGAR y EXTRA se autorizan por producto, no por categoría.
-        validarOpcionProducto(producto, ingrediente, tipo);
+        // AGREGAR y EXTRA: deben estar autorizados
+        // en la configuración de la categoría.
+        validarOpcionCategoria(producto, ingrediente, tipo);
     }
 
-    private void validarOpcionProducto(
+    private void validarOpcionCategoria(
         Producto producto,
         Ingrediente ingrediente,
         TipoModificacion tipo
     ) {
-        TipoOpcionProducto tipoOpcion;
+
+        TipoOpcionCategoria tipoOpcion;
+
         if (tipo == TipoModificacion.AGREGAR) {
-            tipoOpcion = TipoOpcionProducto.AGREGAR;
+            tipoOpcion = TipoOpcionCategoria.AGREGAR;
         } else if (tipo == TipoModificacion.EXTRA) {
-            tipoOpcion = TipoOpcionProducto.EXTRA;
+            tipoOpcion = TipoOpcionCategoria.EXTRA;
         } else {
-            throw new IllegalArgumentException("Tipo de modificación no válido: " + tipo);
+            throw new IllegalArgumentException(
+                "Tipo de modificación no válido: " + tipo
+            );
         }
 
-        boolean permitido = productoOpcionRepository
-            .existsByProducto_IdAndIngrediente_IdAndTipoOpcion(
-                producto.getId(), ingrediente.getId(), tipoOpcion
+        if (producto.getCategoria() == null) {
+            throw new IllegalArgumentException(
+                "El producto " + producto.getNombre()
+                    + " no tiene una categoría asignada"
             );
+        }
+
+        boolean permitido =
+            categoriaOpcionRepository
+                .existsByCategoria_IdAndIngrediente_IdAndTipoOpcion(
+                    producto.getCategoria().getId(),
+                    ingrediente.getId(),
+                    tipoOpcion
+                );
+
         if (!permitido) {
             throw new IllegalArgumentException(
-                "El ingrediente " + ingrediente.getNombre() +
-                " no está configurado como " + tipo.name() +
-                " para el producto " + producto.getNombre()
+                "El ingrediente " + ingrediente.getNombre()
+                    + " no está permitido como "
+                    + tipo.name()
+                    + " en la categoría "
+                    + producto.getCategoria().getNombre()
             );
         }
     }

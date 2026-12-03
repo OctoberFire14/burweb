@@ -497,9 +497,3 @@
 .estadisticas-filtros input:focus { outline:0; border-color:#d18a6b; box-shadow:0 0 0 3px rgb(198 91 53 / 8%); }
 .grafica-barra { background:#c65b35; border-radius:7px 7px 2px 2px; }
 .grafica-barra-contenedor:hover .grafica-barra { background:#a94727; }
-
-.product-select { margin-top: 18px; max-width: 620px; }
-.recipe-grid { margin-bottom: 18px; }
-.recipe-builder { grid-template-columns: minmax(0, 1fr) auto; padding: 18px 20px 8px; }
-.base-tag { margin-left: 4px; color: #8b929b; font-size: 10px; font-weight: 600; }
-@media (max-width: 650px) { .recipe-builder { grid-template-columns: 1fr; } }
