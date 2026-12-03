@@ -1,3 +1,4 @@
+
 -- Database: hamburgueseria
 
 -- DROP DATABASE IF EXISTS hamburgueseria;
@@ -423,3 +424,52 @@ INNER JOIN pedidos p
 INNER JOIN usuarios u
     ON u.id = n.usuario_destino_id
 ORDER BY n.fecha_creacion DESC;
+
+SELECT
+    COUNT(*) AS cantidad_pedidos,
+    COALESCE(SUM(total), 0) AS ventas_totales,
+    COALESCE(AVG(total), 0) AS promedio_pedido
+FROM pedidos
+WHERE estado = 'ENTREGADO';
+
+SELECT
+    DATE(fecha_entrega AT TIME ZONE 'America/Mexico_City') AS fecha,
+    COUNT(*) AS cantidad_pedidos,
+    SUM(total) AS ventas
+FROM pedidos
+WHERE estado = 'ENTREGADO'
+GROUP BY DATE(fecha_entrega AT TIME ZONE 'America/Mexico_City')
+ORDER BY fecha;
+
+
+
+CREATE TABLE categoria_opciones (
+    id BIGSERIAL PRIMARY KEY,
+    categoria_id BIGINT NOT NULL,
+    ingrediente_id BIGINT NOT NULL,
+    tipo_opcion VARCHAR(20) NOT NULL,
+
+    CONSTRAINT fk_categoria_opciones_categoria
+        FOREIGN KEY (categoria_id)
+        REFERENCES categorias(id),
+
+    CONSTRAINT fk_categoria_opciones_ingrediente
+        FOREIGN KEY (ingrediente_id)
+        REFERENCES ingredientes(id),
+
+    CONSTRAINT chk_categoria_opciones_tipo
+        CHECK (tipo_opcion IN ('AGREGAR', 'EXTRA')),
+
+    CONSTRAINT uk_categoria_ingrediente_tipo
+        UNIQUE (categoria_id, ingrediente_id, tipo_opcion)
+);
+
+CREATE INDEX idx_categoria_opciones_categoria
+    ON categoria_opciones(categoria_id);
+
+CREATE INDEX idx_categoria_opciones_ingrediente
+    ON categoria_opciones(ingrediente_id);
+
+	SELECT
+    current_database() AS nombre_base_datos,
+    version() AS version_postgresql;
