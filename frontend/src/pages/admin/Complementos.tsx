@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Save, Settings2, Utensils, Sparkles, RefreshCw, BookOpen } from 'lucide-react';
 import api from '../../services/api';
 import productService, { type Producto } from '../../services/productService';
-import productoOpcionService, { type ProductoOpcion, type TipoOpcionProducto } from '../../services/productoOpcionService';
+import productoOpcionService, { type TipoOpcionProducto } from '../../services/productoOpcionService';
 import './Complementos.css';
 
 interface Ingrediente { id: number; nombre: string; descripcion?: string; activo: boolean; precioExtra: number; }
