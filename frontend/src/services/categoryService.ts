@@ -1,3 +1,4 @@
+
 import api from './api';
 
 export interface Categoria {
@@ -37,7 +38,6 @@ const categoryService = {
       `/categorias/${id}`,
       categoria,
     );
-
     return response.data;
   },
 

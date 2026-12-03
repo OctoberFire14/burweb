@@ -7,8 +7,14 @@ export interface CategoriaOpcion {
   ingredienteId: number;
   ingredienteNombre: string;
   tipoOpcion: TipoOpcionCategoria;
-  precioExtra: number | null;
+  precioExtra: number;
   activo: boolean;
+}
+
+export interface CategoriaOpcionesResponse {
+  categoriaId: number;
+  categoriaNombre: string;
+  opciones: CategoriaOpcion[];
 }
 
 export interface CategoriaOpcionRequest {
@@ -17,8 +23,8 @@ export interface CategoriaOpcionRequest {
 }
 
 const categoriaOpcionService = {
-  async listar(categoriaId: number): Promise<CategoriaOpcion[]> {
-    const response = await api.get<CategoriaOpcion[]>(
+  async listar(categoriaId: number): Promise<CategoriaOpcionesResponse> {
+    const response = await api.get(
       `/categorias/${categoriaId}/opciones`,
     );
 
@@ -28,8 +34,8 @@ const categoriaOpcionService = {
   async actualizar(
     categoriaId: number,
     opciones: CategoriaOpcionRequest[],
-  ): Promise<CategoriaOpcion[]> {
-    const response = await api.put<CategoriaOpcion[]>(
+  ): Promise<CategoriaOpcionesResponse> {
+    const response = await api.put(
       `/categorias/${categoriaId}/opciones`,
       { opciones },
     );

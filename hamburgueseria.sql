@@ -1,4 +1,3 @@
-
 -- Database: hamburgueseria
 
 -- DROP DATABASE IF EXISTS hamburgueseria;
@@ -425,51 +424,36 @@ INNER JOIN usuarios u
     ON u.id = n.usuario_destino_id
 ORDER BY n.fecha_creacion DESC;
 
-SELECT
-    COUNT(*) AS cantidad_pedidos,
-    COALESCE(SUM(total), 0) AS ventas_totales,
-    COALESCE(AVG(total), 0) AS promedio_pedido
-FROM pedidos
-WHERE estado = 'ENTREGADO';
+-- ==========================================
+-- OPCIONES CONFIGURABLES POR PRODUCTO
+-- ==========================================
 
-SELECT
-    DATE(fecha_entrega AT TIME ZONE 'America/Mexico_City') AS fecha,
-    COUNT(*) AS cantidad_pedidos,
-    SUM(total) AS ventas
-FROM pedidos
-WHERE estado = 'ENTREGADO'
-GROUP BY DATE(fecha_entrega AT TIME ZONE 'America/Mexico_City')
-ORDER BY fecha;
-
-
-
-CREATE TABLE categoria_opciones (
-    id BIGSERIAL PRIMARY KEY,
-    categoria_id BIGINT NOT NULL,
+CREATE TABLE IF NOT EXISTS producto_opciones (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    producto_id BIGINT NOT NULL,
     ingrediente_id BIGINT NOT NULL,
-    tipo_opcion VARCHAR(20) NOT NULL,
-
-    CONSTRAINT fk_categoria_opciones_categoria
-        FOREIGN KEY (categoria_id)
-        REFERENCES categorias(id),
-
-    CONSTRAINT fk_categoria_opciones_ingrediente
-        FOREIGN KEY (ingrediente_id)
-        REFERENCES ingredientes(id),
-
-    CONSTRAINT chk_categoria_opciones_tipo
+    tipo_opcion VARCHAR(20) NOT NULL
         CHECK (tipo_opcion IN ('AGREGAR', 'EXTRA')),
-
-    CONSTRAINT uk_categoria_ingrediente_tipo
-        UNIQUE (categoria_id, ingrediente_id, tipo_opcion)
+    CONSTRAINT fk_producto_opciones_producto
+        FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE,
+    CONSTRAINT fk_producto_opciones_ingrediente
+        FOREIGN KEY (ingrediente_id) REFERENCES ingredientes(id) ON DELETE RESTRICT,
+    CONSTRAINT uk_producto_ingrediente_tipo
+        UNIQUE (producto_id, ingrediente_id, tipo_opcion)
 );
 
-CREATE INDEX idx_categoria_opciones_categoria
-    ON categoria_opciones(categoria_id);
+CREATE INDEX IF NOT EXISTS idx_producto_opciones_producto_id
+    ON producto_opciones(producto_id);
 
-CREATE INDEX idx_categoria_opciones_ingrediente
-    ON categoria_opciones(ingrediente_id);
-
-	SELECT
-    current_database() AS nombre_base_datos,
-    version() AS version_postgresql;
+-- Si ya existía configuración por categoría, copiarla a cada producto
+-- de esa categoría. La migración es segura si la tabla antigua no existe.
+DO $$
+BEGIN
+    IF to_regclass('public.categoria_opciones') IS NOT NULL THEN
+        INSERT INTO producto_opciones (producto_id, ingrediente_id, tipo_opcion)
+        SELECT p.id, co.ingrediente_id, co.tipo_opcion
+        FROM productos p
+        INNER JOIN categoria_opciones co ON co.categoria_id = p.categoria_id
+        ON CONFLICT (producto_id, ingrediente_id, tipo_opcion) DO NOTHING;
+    END IF;
+END $$;

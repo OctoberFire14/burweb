@@ -20,11 +20,8 @@ import pedidoService, {
   type ModificacionPedido,
 } from '../../services/pedidoService';
 
-import categoriaOpcionService from '../../services/categoriaOpcionService';
-import type {
-  CategoriaOpcion,
-  TipoOpcionCategoria,
-} from '../../services/categoriaOpcionService';
+import productoOpcionService from '../../services/productoOpcionService';
+import type { ProductoOpcion, TipoOpcionProducto } from '../../services/productoOpcionService';
 
 import { useAuth } from '../../context/AuthContext';
 import './NuevoPedido.css';
@@ -36,7 +33,7 @@ interface DetalleCarrito {
   terminoCoccion: string;
   indicaciones: string;
   ingredientesReceta: IngredientePedido[];
-  opcionesCategoria: CategoriaOpcion[];
+  opcionesProducto: ProductoOpcion[];
   modificaciones: ModificacionPedido[];
 }
 
@@ -97,15 +94,9 @@ export default function NuevoPedido() {
       setMensaje('');
       setAgregandoProducto(producto.id);
 
-      if (!producto.categoriaId) {
-        throw new Error(
-          `El producto ${producto.nombre} no tiene una categoría válida.`
-        );
-      }
-
       const [receta, configuracion] = await Promise.all([
         pedidoService.obtenerIngredientesProducto(producto.id),
-        categoriaOpcionService.listar(producto.categoriaId),
+        productoOpcionService.listar(producto.id),
       ]);
 
       const nuevoDetalle: DetalleCarrito = {
@@ -115,7 +106,7 @@ export default function NuevoPedido() {
         terminoCoccion: '',
         indicaciones: '',
         ingredientesReceta: receta.ingredientes ?? [],
-        opcionesCategoria: configuracion,
+        opcionesProducto: configuracion ?? [],
         modificaciones: [],
       };
 
@@ -170,11 +161,11 @@ export default function NuevoPedido() {
       if (!perteneceAReceta) return;
     }
 
-    // AGREGAR y EXTRA deben estar configurados para la categoría.
+    // AGREGAR y EXTRA deben estar configurados para el producto.
     if (tipo === 'AGREGAR' || tipo === 'EXTRA') {
-      const tipoOpcion: TipoOpcionCategoria = tipo;
+      const tipoOpcion: TipoOpcionProducto = tipo;
 
-      const permitido = detalle.opcionesCategoria.some(
+      const permitido = detalle.opcionesProducto.some(
         (opcion) =>
           opcion.ingredienteId === ingredienteId &&
           opcion.tipoOpcion === tipoOpcion &&
@@ -199,10 +190,8 @@ export default function NuevoPedido() {
             )
         )
       : [
-          // Un ingrediente no puede tener dos modificaciones simultáneas.
-          ...detalle.modificaciones.filter(
-            (modificacion) => modificacion.ingredienteId !== ingredienteId
-          ),
+          // Se permite quitar el ingrediente nativo y agregarlo como extra.
+          ...detalle.modificaciones,
           { ingredienteId, tipoModificacion: tipo },
         ];
 
@@ -213,7 +202,7 @@ export default function NuevoPedido() {
     const precioExtras = detalle.modificaciones
       .filter((modificacion) => modificacion.tipoModificacion === 'EXTRA')
       .reduce((total, modificacion) => {
-        const opcion = detalle.opcionesCategoria.find(
+        const opcion = detalle.opcionesProducto.find(
           (item) =>
             item.ingredienteId === modificacion.ingredienteId &&
             item.tipoOpcion === 'EXTRA' &&
@@ -413,12 +402,12 @@ export default function NuevoPedido() {
                   .filter((item) => item.tipoModificacion === 'EXTRA')
                   .map((item) => item.ingredienteId);
 
-                const complementos = detalle.opcionesCategoria.filter(
+                const complementos = detalle.opcionesProducto.filter(
                   (opcion) =>
                     opcion.tipoOpcion === 'AGREGAR' && opcion.activo
                 );
 
-                const extras = detalle.opcionesCategoria.filter(
+                const extras = detalle.opcionesProducto.filter(
                   (opcion) => opcion.tipoOpcion === 'EXTRA' && opcion.activo
                 );
 
